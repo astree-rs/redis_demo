@@ -1,0 +1,124 @@
+Commandes demo redis
+ · TXT
+=====================================================================
+ DEMO REDIS - AIDE-MEMOIRE DES COMMANDES
+ [PS]    = a taper dans PowerShell (terminal)
+ [REDIS] = a taper dans redis-cli (invite  127.0.0.1:6379> )
+=====================================================================
+ 
+ 
+---------------------------------------------------------------------
+ A. PREPARATION (avant de passer devant le jury)
+---------------------------------------------------------------------
+Ouvrir Docker Desktop et attendre qu'il soit demarre.
+ 
+[PS] Aller dans le dossier du projet
+cd C:\Users\rivoa\Documents\ESEO\E5e\redis-eseo-demo
+ 
+[PS] Demarrer Redis + RedisInsight
+docker compose up -d
+ 
+[PS] Verifier : redis-demo et redisinsight doivent apparaitre
+docker ps
+ 
+[PS] Tester Redis (reponse attendue : PONG)
+docker exec -it redis-demo redis-cli ping
+ 
+[PS] (Re)charger les donnees de depart (sans risque, rejouable)
+docker cp data/seed.redis redis-demo:/seed.redis
+docker exec redis-demo sh -c "redis-cli < /seed.redis"
+ 
+[PS] Verifier (doit afficher la Soiree d'integration)
+docker exec redis-demo redis-cli HGETALL event:1
+ 
+[PS] Activer l'environnement Python (a faire une fois par fenetre)
+.\.venv\Scripts\Activate.ps1
+ 
+Ouvrir RedisInsight : http://localhost:5540
+  -> cliquer sur la base (sinon : Add Redis database, host: redis, port: 6379)
+  -> onglet Browser : event:1, event:2, event:3, events:all, ranking:events
+ 
+ 
+---------------------------------------------------------------------
+ B. DEMO 1 - INSTALLATION (30 s)
+---------------------------------------------------------------------
+[PS] Montrer le demarrage
+docker compose up -d
+ 
+[PS] Montrer que Redis repond (PONG)
+docker exec -it redis-demo redis-cli ping
+ 
+[PS] Montrer la version
+docker exec redis-demo redis-cli INFO server
+ 
+ 
+---------------------------------------------------------------------
+ C. DEMO 2 - CAS D'USAGE : MONTRER LES DONNEES (1 min)
+---------------------------------------------------------------------
+[PS] Entrer dans la CLI Redis
+docker exec -it redis-demo redis-cli
+ 
+[REDIS] Lister les types de cles
+TYPE event:1
+TYPE events:all
+TYPE ranking:events
+ 
+[REDIS] Voir les cles du cas d'usage (eviter KEYS * en prod : bloque le serveur,
+        mais OK pour une petite demo)
+KEYS event:*
+ 
+[REDIS] Voir l'index des evenements
+SMEMBERS events:all
+ 
+[REDIS] Voir le classement (du plus populaire au moins populaire)
+ZREVRANGE ranking:events 0 2 WITHSCORES
+ 
+ 
+---------------------------------------------------------------------
+ D. DEMO 3 - CRUD : ALTERNER CLI ET INTERFACE GRAPHIQUE (2 min 30)
+---------------------------------------------------------------------
+Rester dans la CLI (sinon : docker exec -it redis-demo redis-cli).
+Apres CHAQUE commande, rafraichir RedisInsight et montrer le resultat.
+ 
+--- CREATE ---
+[REDIS] Resultat attendu : (integer) 5   (5 champs ajoutes)
+HSET event:42 title "Conférence Redis" place "Amphi A" date 2026-12-18 price 0 seats 120
+ 
+[REDIS] Ajouter l'evenement a l'index
+SADD events:all 42
+ 
+--- READ ---
+[REDIS] Tous les champs
+HGETALL event:42
+ 
+[REDIS] Un seul champ
+HGET event:42 title
+ 
+--- UPDATE ---
+[REDIS] Resultat attendu : (integer) 0   (champ modifie, aucun champ nouveau)
+HSET event:42 place "Amphi B"
+ 
+[REDIS] Une place reservee, operation ATOMIQUE. Resultat attendu : (integer) 119
+HINCRBY event:42 seats -1
+ 
+[REDIS] Verifier
+HGET event:42 seats
+ 
+>>> DANS REDISINSIGHT : modifier un champ directement (icone crayon),
+    puis dans la CLI : HGETALL event:42   pour montrer que le changement est visible
+ 
+--- DELETE ---
+[REDIS] Resultat attendu : (integer) 1
+DEL event:42
+ 
+[REDIS] Retirer de l'index
+SREM events:all 42
+ 
+[REDIS] Verifier (attendu : (integer) 0)
+EXISTS event:42
+ 
+>>> DANS REDISINSIGHT : la cle a disparu. Supprimer une autre cle depuis
+    l'interface (icone corbeille) pour montrer l'inverse.
+ 
+[REDIS] Quitter la CLI
+exit

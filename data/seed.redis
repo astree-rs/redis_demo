@@ -1,0 +1,5 @@
+HSET event:1 title "Soirée d'intégration" place "Campus ESEO Angers" date "2026-12-04" price 5 seats 200
+HSET event:2 title "Forum Entreprises" place "Hall principal" date "2026-12-10" price 0 seats 500
+HSET event:3 title "Hackathon 24h" place "Labo info" date "2027-01-15" price 10 seats 80
+SADD events:all 1 2 3
+ZADD ranking:events 120 event:1 340 event:2 65 event:3
